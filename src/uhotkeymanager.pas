@@ -228,7 +228,7 @@ type
 implementation
 
 uses
-  Laz2_XMLRead, uKeyboard, uGlobs, uDebug, uDCVersion, uFormCommands,
+  Laz2_XMLRead, StdCtrls, uKeyboard, uGlobs, uDebug, uDCVersion, uFormCommands,
   DCOSUtils, DCStrUtils;
 
 const
@@ -1269,6 +1269,14 @@ var
       Result := False;
   end;
 
+  // Is the user typing a text (new file name, command line etc.)?
+  function IsTyping: Boolean;
+  begin
+    Result := IsTextKey(Key, ShiftEx) and
+              (((Control is TCustomEdit) and not TCustomEdit(Control).ReadOnly) or
+               ((Control is TCustomComboBox) and TCustomComboBox(Control).Style.HasEditBox));
+  end;
+
 begin
   Form := GetParentForm(Sender as TWinControl);
   HMForm := FForms.Find(Form);
@@ -1322,8 +1330,9 @@ begin
         end;
       end;
 
-      // Hotkey for the whole form
-      if (Key <> VK_UNKNOWN) and HotKeyEvent(Form, HMForm.Hotkeys) then
+      // Hotkey for the whole form, unless the key belongs to a text being typed.
+      if (Key <> VK_UNKNOWN) and ((FSequenceStep > 0) or not IsTyping) and
+         HotKeyEvent(Form, HMForm.Hotkeys) then
       begin
         Key := VK_UNKNOWN;
         Exit;

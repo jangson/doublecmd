@@ -119,6 +119,12 @@ const
   function IsShortcutConflictingWithOS(Shortcut: String): Boolean;
 
   {en
+     Returns @true if the key types a character, i.e. it is a letter, a digit,
+     a punctuation mark etc. which is not combined with Ctrl, Alt etc.
+  }
+  function IsTextKey(Key: Word; ShiftState: TShiftState): Boolean;
+
+  {en
      Initializes keyboard module.
      Should be called after Application.Initialize.
   }
@@ -1206,6 +1212,13 @@ begin
   {$ENDIF}
 
 {$ENDIF}
+end;
+
+function IsTextKey(Key: Word; ShiftState: TShiftState): Boolean;
+begin
+  Result := (ShiftState * KeyModifiersShortcutNoText = []) and
+            (Key in [VK_SPACE, VK_0..VK_9, VK_A..VK_Z, VK_NUMPAD0..VK_DIVIDE,
+                     VK_OEM_1..VK_OEM_3, VK_OEM_4..VK_OEM_8, VK_OEM_102]);
 end;
 
 function IsShortcutConflictingWithOS(Shortcut: String): Boolean;

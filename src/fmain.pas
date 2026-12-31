@@ -811,6 +811,7 @@ type
     procedure CreateWnd; override;
     procedure DoAutoAdjustLayout(const AMode: TLayoutAdjustmentPolicy;
                             const AXProportion, AYProportion: Double); override;
+    function IsShortcut(var Message: TLMKey): Boolean; override;
 
     procedure WMMove(var Message: TLMMove); message LM_MOVE;
     procedure WMSize(var message: TLMSize); message LM_Size;
@@ -4195,6 +4196,17 @@ begin
       EnableAutoSizing;
     end;
   end;
+end;
+
+function TfrmMain.IsShortcut(var Message: TLMKey): Boolean;
+begin
+  // Hotkeys which are plain characters are executed by THotKeyManager only,
+  // it knows when such a character is typed as a text. Here they come again,
+  // because they are assigned to the actions too.
+  if IsTextKey(Message.CharCode, GetKeyShiftStateEx) then
+    Result := False
+  else
+    Result := inherited IsShortcut(Message);
 end;
 
 procedure TfrmMain.FormKeyUp( Sender: TObject; var Key: Word;
