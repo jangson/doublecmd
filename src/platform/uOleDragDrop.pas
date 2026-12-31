@@ -25,6 +25,16 @@ uses
 
 type
 
+  { IDataObjectAsyncCapability }
+  IDataObjectAsyncCapability = interface(IUnknown)
+    ['{3D8B0590-F691-11D2-8EA9-006097DF5BD4}']
+    function SetAsyncMode(fDoOpAsync: BOOL): HResult; stdcall;
+    function GetAsyncMode(out pfIsOpAsync: BOOL): HResult; stdcall;
+    function StartOperation(pbcReserved: IBindCtx): HResult; stdcall;
+    function InOperation(out pfInAsyncOp: BOOL): HResult; stdcall;
+    function EndOperation(hr: HResult; pbcReserved: IBindCtx; dwEffects: DWORD): HResult; stdcall;
+  end;
+
   { IEnumFormatEtc }
   TEnumFormatEtc = class(TInterfacedObject, IEnumFormatEtc)
   private
@@ -67,6 +77,13 @@ type
   protected
     function GetFiles(const dataObj: IDataObject; ChosenFormat: TFormatETC;
                       out FileNames: TStringList; out Medium: TSTGMedium): HRESULT;
+    {en
+       Retrieves the data within an asynchronous operation. Web browsers based on Chromium
+       deliver a file that has to be downloaded first (e.g. an attachment of a web mail)
+       only this way. Waits until the data is here, so the drop goes on as usual.
+    }
+    function GetDataAsync(const dataObj: IDataObject; const Format: TFormatETC;
+                          out Medium: TSTGMedium): HRESULT;
   public
     constructor Create(DragDropTarget: TDragDropTargetWindows);
     {en
@@ -673,6 +690,9 @@ begin
 
   Result:= dataObj.GetData(ChosenFormat, Medium);
 
+  if (Result <> S_OK) and (ChosenFormat.CfFormat = CF_HDROP) then
+    Result:= GetDataAsync(dataObj, ChosenFormat, Medium);
+
   if Result = S_OK then
   begin
     if Medium.Tymed = TYMED_HGLOBAL then
@@ -688,6 +708,27 @@ begin
         end;
       end;
     end;
+  end;
+end;
+
+function TFileDropTarget.GetDataAsync(const dataObj: IDataObject; const Format: TFormatETC;
+                                      out Medium: TSTGMedium): HRESULT;
+var
+  IsAsync: BOOL;
+  Effect: DWORD = DROPEFFECT_NONE;
+  AsyncCapability: IDataObjectAsyncCapability;
+begin
+  Result:= DV_E_FORMATETC;
+
+  if (dataObj.QueryInterface(IDataObjectAsyncCapability, AsyncCapability) <> S_OK) or
+     (AsyncCapability.GetAsyncMode(IsAsync) <> S_OK) or (not IsAsync) then Exit;
+
+  if AsyncCapability.StartOperation(nil) <> S_OK then Exit;
+  try
+    Result:= dataObj.GetData(Format, Medium);
+    if Result = S_OK then Effect:= DROPEFFECT_COPY;
+  finally
+    AsyncCapability.EndOperation(Result, nil, Effect);
   end;
 end;
 
