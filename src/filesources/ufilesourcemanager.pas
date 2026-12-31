@@ -123,7 +123,8 @@ begin
     for I := 0 to FFileSources.Count - 1 do
     begin
       fs:= FFileSources[I];
-      if (fs.IsClass(FileSourceClass)) and
+      // Not IsClass, or a network file source is used for local folders.
+      if (fs.GetClass.ClassType = FileSourceClass) and
          (StrCmp(fs.CurrentAddress, Address) = 0) then
       begin
         Result := fs;
