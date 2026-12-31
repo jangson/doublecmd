@@ -66,6 +66,11 @@ type
     procedure SetFilenameForCurrentPath(aFilename: String);
     procedure Assign(otherHistory: TFileViewHistory);
     procedure DeleteFromCurrentFileSource;
+    {en
+       Keep only the file sources next to the current one, so that
+       the history (which is saved with every tab) doesn't grow forever.
+    }
+    procedure LimitCount;
     procedure SetIndexes(aFileSourceIndex: Integer; aCurrentPathIndex: Integer);
 
     property Count: Integer read GetCount;
@@ -81,6 +86,10 @@ type
   end;
 
 implementation
+
+const
+  // Each file source has its own list of paths, see AddPath.
+  cMaxFileSources = 20;
 
 type
   PFileViewHistoryEntry = ^TFileViewHistoryEntry;
@@ -196,6 +205,7 @@ procedure TFileViewHistory.Add(aFileSource: IFileSource; aPath: String);
 begin
   AddFileSource(aFileSource);
   AddPath(aPath);
+  LimitCount;
 end;
 
 procedure TFileViewHistory.AddFileSource(aFileSource: IFileSource);
@@ -334,6 +344,19 @@ begin
       FCurrentPath := PathsCount[FCurrentFileSource] - 1
     else
       FCurrentFileSource := -1;
+  end;
+end;
+
+procedure TFileViewHistory.LimitCount;
+begin
+  // The way forward goes first, then the oldest ones.
+  while (FHistory.Count > cMaxFileSources) and (FHistory.Count - 1 > FCurrentFileSource) do
+    Delete(FHistory.Count - 1);
+
+  while FHistory.Count > cMaxFileSources do
+  begin
+    Delete(0);
+    Dec(FCurrentFileSource);
   end;
 end;
 

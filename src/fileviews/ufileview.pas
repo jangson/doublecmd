@@ -2709,6 +2709,8 @@ begin
   else
     ActivePathIndex := -1;
   FHistory.SetIndexes(ActiveFSIndex, ActivePathIndex);
+  // Older versions saved the history without a limit.
+  FHistory.LimitCount;
 
   aFileSource:= GetCurrentFileSource;
 
